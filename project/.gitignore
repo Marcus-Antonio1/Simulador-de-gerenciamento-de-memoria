@@ -1,0 +1,23 @@
+# Arquivos compilados
+/bin/
+*.class
+
+# Arquivos de configuração do Eclipse (não versionar)
+.classpath
+.project
+.settings/
+
+# IntelliJ IDEA
+*.iml
+.idea/
+
+# Maven / Gradle
+target/
+build/
+.gradle/
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
