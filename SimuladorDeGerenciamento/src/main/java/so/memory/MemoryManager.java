@@ -15,6 +15,7 @@ import so.Process;
  * - BEST_FIT:  aloca no menor bloco livre suficiente (menor fragmentação)
  * - WORST_FIT: aloca no maior bloco livre disponível
  * - PAGING:    divide o processo em páginas e aloca em frames não contíguos
+ * - NEXT_FIT: Continua a busca a partir da última posição alocada
  */
 public class MemoryManager {
 
@@ -24,6 +25,11 @@ public class MemoryManager {
     private final Map<String, List<FrameMemory>> logicalMemory;
     private final int pageSize;
     private final Strategy strategy;
+    private int lastAllocatedIndex = 0; // ponteiro circular para Next Fit
+
+    public void printPublicStatus() {
+        printMemoryStatus();
+    }
 
     public MemoryManager(Strategy strategy, int pageSize) {
         this.physicMemory = new String[MEMORY_SIZE];
@@ -41,8 +47,13 @@ public class MemoryManager {
     // -------------------------------------------------------------------------
 
     public void write(Process p) {
+        if (p.getSizeInMemory() <= 0) {
+            System.out.println("[MEM] ERRO: Processo com tamanho inválido — " + p);
+            return;
+        }
         switch (strategy) {
             case FIRST_FIT -> writeUsingFirstFit(p);
+            case NEXT_FIT  -> writeUsingNextFit(p);
             case BEST_FIT  -> writeUsingBestFit(p);
             case WORST_FIT -> writeUsingWorstFit(p);
             case PAGING    -> writeUsingPaging(p);
@@ -54,8 +65,8 @@ public class MemoryManager {
      * Funciona corretamente para todas as estratégias
      */
     public void delete(Process p) {
-        // Remove da tabela de páginas lógica (paginação)
         if (logicalMemory.containsKey(p.getId())) {
+            // Paginação: limpa cada frame individualmente pela tabela lógica
             List<FrameMemory> frames = logicalMemory.remove(p.getId());
             for (FrameMemory frame : frames) {
                 int frameStart = frame.getFrameNumber() * pageSize;
@@ -64,16 +75,23 @@ public class MemoryManager {
                     physicMemory[i] = null;
                 }
             }
+            System.out.println("[MEM] Processo " + p + " removido (paginação — "
+                    + frames.size() + " frame(s) liberado(s)).");
         } else {
-            // Remove da memória contígua (First/Best/Worst Fit)
+            // Contíguo (First/Next/Best/Worst Fit): varre e limpa pelo ID
+            boolean found = false;
             for (int i = 0; i < physicMemory.length; i++) {
                 if (p.getId().equals(physicMemory[i])) {
                     physicMemory[i] = null;
+                    found = true;
                 }
             }
+            if (found) {
+                System.out.println("[MEM] Processo " + p + " removido da memória contígua.");
+            } else {
+                System.out.println("[MEM] AVISO: Processo " + p + " não encontrado na memória.");
+            }
         }
-
-        System.out.println("[MEM] Processo " + p + " removido da memória");
         printMemoryStatus();
     }
 
@@ -100,6 +118,38 @@ public class MemoryManager {
                 }
             } else {
                 currentSize = 0;
+            }
+        }
+
+        System.out.println("[MEM] ERRO: Espaço insuficiente para alocar " + p);
+        printMemoryStatus();
+    }
+
+    private void writeUsingNextFit(Process p) {
+        System.out.println("[MEM] Estratégia: Next Fit — alocando " + p);
+        int size = p.getSizeInMemory();
+        int count = 0;
+
+        // Percorre a partir de onde parou da última alocação, de forma circular
+        for (int tries = 0; tries < physicMemory.length; tries++) {
+            int i = (lastAllocatedIndex + tries) % physicMemory.length;
+
+            if (physicMemory[i] == null) {
+                count++;
+                if (count == size) {
+                    int start = (i - size + 1 + physicMemory.length) % physicMemory.length;
+                    // Garante que o bloco é contíguo (não atravessa o fim do array)
+                    if (start + size - 1 == i) {
+                        allocate(p, start, i);
+                        lastAllocatedIndex = (i + 1) % physicMemory.length;
+                        printMemoryStatus();
+                        return;
+                    } else {
+                        count = 0; // bloco atravessa o limite circular, reinicia
+                    }
+                }
+            } else {
+                count = 0;
             }
         }
 
@@ -232,15 +282,46 @@ public class MemoryManager {
      */
     private void printMemoryStatus() {
         System.out.println("\n--- Estado da Memória Física (" + MEMORY_SIZE + " posições) ---");
+
+        // Linha gráfica compacta: cada posição vira um caractere
+        // '.' = livre  |  letra inicial do ID = ocupado
+        System.out.print("  [");
+        for (int i = 0; i < physicMemory.length; i++) {
+            if (physicMemory[i] == null) {
+                System.out.print(".");
+            } else {
+                // Usa o primeiro char do ID (hex) para identificar visualmente o processo
+                System.out.print(physicMemory[i].charAt(0));
+            }
+            // Separador a cada 32 posições para facilitar leitura
+            if ((i + 1) % 32 == 0 && i < physicMemory.length - 1) {
+                System.out.print("]\n  [");
+            }
+        }
+        System.out.println("]");
+
+        // Tabela de blocos agrupados
         int i = 0;
+        int livre = 0;
+        int ocupado = 0;
         while (i < physicMemory.length) {
             String current = physicMemory[i];
             int start = i;
-            while (i < physicMemory.length && java.util.Objects.equals(physicMemory[i], current)) i++;
+            while (i < physicMemory.length
+                    && java.util.Objects.equals(physicMemory[i], current)) i++;
             int size = i - start;
-            String label = (current == null) ? "[LIVRE]" : "[" + current.substring(0, 8) + "...]";
-            System.out.printf("  Posições %3d-%3d (%3d slots): %s%n", start, i - 1, size, label);
+            if (current == null) {
+                livre += size;
+                System.out.printf("  [%3d-%3d] %3d slots  LIVRE%n", start, i - 1, size);
+            } else {
+                ocupado += size;
+                System.out.printf("  [%3d-%3d] %3d slots  Processo: %s%n",
+                        start, i - 1, size,
+                        current.length() > 8 ? current.substring(0, 8) + "..." : current);
+            }
         }
+        System.out.printf("  Livre: %d/%d  |  Ocupado: %d/%d%n",
+                livre, MEMORY_SIZE, ocupado, MEMORY_SIZE);
         System.out.println("----------------------------------------------\n");
     }
 }

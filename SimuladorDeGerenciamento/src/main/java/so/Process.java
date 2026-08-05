@@ -53,6 +53,7 @@ public class Process {
 
     @Override
     public String toString() {
-        return "Process{id='" + id.substring(0, 8) + "...', size=" + sizeInMemory + "}";
+        String shortId = id.length() > 8 ? id.substring(0, 8) + "..." : id;
+        return "Process{id='" + shortId + "', size=" + sizeInMemory + "}";
     }
 }

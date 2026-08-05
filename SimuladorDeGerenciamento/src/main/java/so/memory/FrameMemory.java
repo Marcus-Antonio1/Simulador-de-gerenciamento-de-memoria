@@ -32,6 +32,7 @@ public class FrameMemory {
 
     @Override
     public String toString() {
-        return "Frame{number=" + frameNumber + ", processId='" + processId.substring(0, 8) + "...'}";
+        String shortId = processId.length() > 8 ? processId.substring(0, 8) + "..." : processId;
+        return "Frame{number=" + frameNumber + ", processId='" + shortId + "'}";
     }
 }
