@@ -78,6 +78,65 @@ O cenário padrão demonstra o funcionamento do algoritmo **Best Fit** com a seg
 
 ---
 
+## 🖥️ Modo Interativo (CLI)
+
+O simulador possui uma interface de linha de comando interativa que permite testar qualquer combinação de estratégia e escalonador sem precisar alterar o código.
+
+Para executar, rode a classe `CLI` no lugar de `Execute`.
+
+### Configuração inicial
+
+Ao iniciar, o simulador pede duas escolhas:
+
+**1. Estratégia de alocação de memória:**
+| Opção | Estratégia | Descrição |
+|-------|-----------|-----------|
+| 1 | First Fit | Aloca no primeiro bloco livre suficiente |
+| 2 | Next Fit | Continua do ponto da última alocação (circular) |
+| 3 | Best Fit | Menor bloco que caiba o processo |
+| 4 | Worst Fit | Maior bloco disponível |
+| 5 | Paging | Divide em páginas e aloca em frames não contíguos |
+
+**2. Algoritmo de escalonamento:**
+| Opção | Algoritmo | Descrição |
+|-------|-----------|-----------|
+| 1 | FIFO | Ordem de chegada, sem preempção |
+| 2 | Round Robin | Fatias de tempo iguais (quantum = 2) |
+| 3 | SJF | Menor job primeiro |
+
+### Comandos
+
+| Comando | Descrição |
+|---------|-----------|
+| `create <nome> <tamanho>` | Cria um processo com o nome e tamanho informados |
+| `alloc <nome>` | Aloca o processo na memória física |
+| `delete <nome>` | Remove o processo da memória |
+| `list` | Lista todos os processos criados na sessão |
+| `status` | Exibe o estado atual da memória com visualização gráfica |
+| `submit <nome>` | Envia o processo para a fila do escalonador |
+| `dispatch` | Executa todos os processos na fila do escalonador |
+| `help` | Exibe os comandos disponíveis |
+| `exit` | Encerra o simulador |
+
+### Exemplo de sessão
+
+```
+[BEST_FIT | FIFO] > create p1 20
+  ✔ Processo 'p1' criado com tamanho 20.
+
+[BEST_FIT | FIFO] > alloc p1
+[MEM] p1 alocado nas posições [0 - 19].
+
+[BEST_FIT | FIFO] > create p2 30
+[BEST_FIT | FIFO] > alloc p2
+[BEST_FIT | FIFO] > status
+
+[BEST_FIT | FIFO] > delete p1
+[BEST_FIT | FIFO] > exit
+```
+
+---
+
 ## 📊 Estratégias de Alocação
 
 | Estratégia | Descrição |
