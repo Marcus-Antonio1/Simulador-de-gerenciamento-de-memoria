@@ -159,12 +159,12 @@ Ao iniciar, o simulador pede duas escolhas:
 
 ## 🛣️ Roadmap — Próximas Melhorias
 
-- [ ] Implementar o escalonador de processos (`Schedule.java`)
-- [ ] Implementar o gerenciador de CPU (`CpuManager.java`)
+- [x] Implementar o escalonador de processos (`Schedule.java`)
+- [x] Implementar o gerenciador de CPU (`CpuManager.java`)
 - [ ] Adicionar interface de linha de comando (CLI) interativa
 - [ ] Implementar testes unitários com JUnit 5
 - [ ] Adicionar visualização gráfica do estado da memória
-- [ ] Suporte à estratégia **Next Fit**
-- [ ] Tratar corretamente a deleção na estratégia de Paginação
+- [x] Suporte à estratégia **Next Fit**
+- [x] Tratar corretamente a deleção na estratégia de Paginação
 
 
